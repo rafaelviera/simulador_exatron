@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador UTU - Exatron Smart Control 4x2</title>
+    <style>
+        :root {
+            --bg-principal: #f1f5f9;
+            --azul-oscuro: #0f172a;
+            --naranja-fase: #ea580c;
+            --azul-neutro: #0ea5e9;
+            --gris-retorno: #64748b;
+            --amarillo-exito: #fbbf24;
+            --rojo-error: #f43f5e;
+            --verde-exito: #10b981;
+        }
+        
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; 
+        }
+        
+        body { 
+            background-color: var(--bg-principal); 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .contenedor { 
+            max-width: 750px; 
+            width: 100%; 
+            background: white; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            overflow: hidden; 
+        }
+        
+        .barra-superior { 
+            background: var(--azul-oscuro); 
+            color: white; 
+            padding: 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 4px solid var(--amarillo-exito); 
+        }
+        
+        .logo-utu { 
+            background: var(--amarillo-exito); 
+            color: #000; 
+            font-weight: bold; 
+            padding: 5px 10px; 
+            border-radius: 4px; 
+            font-size: 14px;
+        }
+        
+        .seccion-simulador { 
+            padding: 20px; 
+            background: #1e293b; 
+            color: white; 
+            border-radius: 8px; 
+            margin: 15px; 
+        }
+        
+        .titulo-paso { 
+            font-size: 11px; 
+            color: #94a3b8; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+            margin-bottom: 8px; 
+            display: block; 
+            font-weight: bold;
+        }
+        
+        .selector-cables { 
+            display: grid; 
+            grid-template-cols: repeat(3, 1fr); 
+            gap: 8px; 
+            margin-bottom: 15px; 
+        }
+        
+        .btn-cable { 
+            padding: 12px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            color: white; 
+            font-weight: bold; 
+            text-align: center; 
+            border: 2px solid transparent; 
+            font-size: 13px;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        
+        .btn-cable:hover {
+            opacity: 0.9;
+        }
+        
+        #cable-fase { background: #5f1d06; border-color: var(--naranja-fase); }
+        #cable-neutro { background: #072f4a; border-color: var(--azul-neutro); }
+        #cable-retorno { background: #262626; border-color: var(--gris-retorno); }
+        
+        .btn-cable.activo { 
+            outline: 3px solid var(--amarillo-exito); 
+            outline-offset: 2px;
+            transform: scale(1.02);
+        }
+        
+        .pantalla-estado { 
+            background: #0f172a; 
+            padding: 12px; 
+            text-align: center; 
+            border-radius: 6px; 
+            font-size: 13px; 
+            margin-bottom: 15px; 
+            border: 1px solid #334155; 
+        }
+        
+        .cuadrícula-bornes { 
+            display: grid; 
+            grid-template-cols: repeat(3, 1fr); 
+            gap: 8px; 
+            margin-bottom: 20px; 
+        }
+        
+        .btn-borne { 
+            background: #0f172a; 
+            border: 1px solid #334155; 
+            color: white; 
+            padding: 15px 5px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            text-align: center; 
+            transition: background 0.2s;
+        }
+        
+        .btn-borne:hover {
+            background: #1e293b;
+        }
+        
+        .btn-borne .nombre-borne { 
+            font-size: 16px; 
+            font-weight: bold; 
+            margin-bottom: 5px; 
+        }
+        
+        .btn-borne .estado-borne { 
+            font-size: 10px; 
+            color: #64748b; 
+            font-weight: bold;
+        }
+        
+        .modulo-lampara { 
+            background: #0f172a; 
+            padding: 20px; 
+            border-radius: 8px; 
+            text-align: center; 
+            border: 1px solid #334155; 
+        }
+        
+        .circulo-foco { 
+            width: 60px; 
+            height: 60px; 
+            border-radius: 50%; 
+            background: #334155; 
+            margin: 0 auto 12px; 
+            transition: all 0.3s; 
+            border: 3px solid #475569;
+        }
+        
+        .circulo-foco.encendido { 
+            background: var(--amarillo-exito); 
+            box-shadow: 0 0 20px var(--amarillo-exito); 
+            border-color: #fde047;
+        }
+        
+        .circulo-foco.corto { 
+            background: var(--rojo-error); 
+            box-shadow: 0 0 20px var(--rojo-error); 
+            border-color: #fda4af;
+        }
+        
+        .texto-alerta { 
+            font-size: 12px; 
+            color: #94a3b8; 
+            line-height: 1.4; 
+        }
+        
+        .panel-semaforo { 
+            margin: 15px; 
+            padding: 15px; 
+            background: #f8fafc; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+        }
+        
+        .lista-luces { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 8px; 
+            margin-top: 10px; 
+        }
+        
+        .item-luz { 
+            background: white; 
+            padding: 10px; 
+            border-radius: 6px; 
+            border: 1px solid #e2e8f0; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        
+        .circulo-luz { 
+            width: 24px; 
+            height: 24px; 
+            border-radius: 50%; 
+            background: #e2e8f0; 
+            cursor: pointer; 
+            border: 2px solid #cbd5e1; 
+            transition: transform 0.1s;
+        }
+        
+        .circulo-luz:hover {
+            transform: scale(1.1);
+        }
+        
+        #luz-roja.activa { background: var(--rojo-error); border-color: #fda4af; }
+        #luz-amarilla.activa { background: var(--amarillo-exito); border-color: #fde047; }
+        #luz-verde.activa { background: var(--verde-exito); border-color: #6ee7b7; }
+        
+        .cuadro-evaluacion { 
+            margin-top: 12px; 
+            background: white; 
+            padding: 12px; 
+            border-radius: 6px; 
+            border: 1px solid #e2e8f0; 
+            font-size: 12px; 
+            color: #334155; 
+            line-height: 1.4;
+        }
+        
+        .btn-reiniciar { 
+            background: #334155; 
+            color: #cbd5e1; 
+            border: none; 
+            padding: 6px 12px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-size: 11px; 
+            font-weight: bold;
+        }
+        
+        .btn-reiniciar:hover {
+            background: #475569;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor">
+        <div class="barra-superior">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div class="logo-utu">UTU</div>
+                <div>
+                    <h2 style="font-size:15px; letter-spacing: 0.3px;">Simulador Exatron Smart 4x2</h2>
+                    <p style="font-size:9px; color:#94a3b8; text-transform: uppercase;">7.° EBI • Automatización y Eficiencia Energética</p>
+                </div>
+            </div>
+            <button class="btn-reiniciar" onclick="reiniciarSimulador()">Reiniciar</button>
+        </div>
+
+        <div class="seccion-simulador">
+            <span class="titulo-paso">Paso 1: Seleccioná un cable</span>
+            <div class="selector-cables">
+                <button id="cable-fase" class="btn-cable" onclick="seleccionarCable('Fase')">Fase (L)</button>
+                <button id="cable-neutro" class="btn-cable" onclick="seleccionarCable('Neutro')">Neutro (N)</button>
+                <button id="cable-retorno" class="btn-cable" onclick="seleccionarCable('Retorno')">Retorno (R)</button>
+            </div>
+
+            <div class="pantalla-estado">
+                Cable en mano: <span id="txt-cable" style="color:var(--amarillo-exito); font-weight:bold;">Ninguno</span>
+            </div>
+
+            <span class="titulo-paso">Paso 2: Conectá al borne trasero</span>
+            <div class="cuadrícula-bornes">
+                <button class="btn-borne" onclick="conectarA('L')">
+                    <div class="nombre-borne" style="color:var(--naranja-fase)">[ L ]</div>
+                    <div id="borne-L" class="estado-borne">Vacío</div>
+                </button>
+                <button class="btn-borne" onclick="conectarA('N')">
+                    <div class="nombre-borne" style="color:var(--azul-neutro)">[ N ]</div>
+                    <div id="borne-N" class="estado-borne">Vacío</div>
+                </button>
+                <button class="btn-borne" onclick="conectarA('R')">
+                    <div class="nombre-borne" style="color:#cbd5e1">[ R ]</div>
+                    <div id="borne-R" class="estado-borne">Vacío</div>
+                </button>
+            </div>
+
+            <div class="modulo-lampara">
+                <div id="foco-virtual" class="circulo-foco"></div>
+                <p id="feedback-sim" class="texto-alerta">Selecciona un cable y presiona el borne para conectarlo. ¡Evita cortocircuitos!</p>
+            </div>
+        </div>
+
+        <div class="panel-semaforo">
+            <h3 style="font-size:13px; color:#0f172a;">Semáforo de Criterios e Instrumentos de Evaluación</h3>
+            <div class="lista-luces">
+                <div class="item-luz">
+                    <span style="font-size:12px; font-weight:bold; color:#475569;">🔴 Riesgo Crítico (Nivel Bajo)</span>
+                    <button id="luz-roja" class="circulo-luz" onclick="activarLuz('roja')"></button>
+                </div>
+                <div class="item-luz">
+                    <span style="font-size:12px; font-weight:bold; color:#475569;">🟡 Detalle Técnico (Aceptable)</span>
+                    <button id="luz-amarilla" class="circulo-luz" onclick="activarLuz('amarilla')"></button>
+                </div>
+                <div class="item-luz">
+                    <span style="font-size:12px; font-weight:bold; color:#475569;">🟢 Logrado con Excelencia (SAD)</span>
+                    <button id="luz-verde" class="circulo-luz" onclick="activarLuz('verde')"></button>
+                </div>
+            </div>
+            <div class="cuadro-evaluacion">
+                <strong>Devolución pedagógica:</strong>
+                <p id="txt-semaforo" style="margin-top:4px; font-style:italic;">Presioná un color del semáforo para revisar las rúbricas de evaluación del taller.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cableEnMano = "";
+        let bornes = { L: "", N: "", R: "" };
+
+        const textosSemaforo = {
+            roja: "🔴 Nivel Bajo (Debe re-hacer): Dejar hilos de cobre expuestos fuera del borne o cruzar Fase y Neutro provocando cortocircuitos. Representa un riesgo eléctrico real en el taller.",
+            amarilla: "🟡 Nivel Aceptable: El circuito funciona de forma operativa, pero presenta detalles de prolijidad en el peinado de cables, exceso de pelado o desorganización espacial.",
+            verde: "🟢 Sobresaliente Alto Desempeño (SAD): Montaje autónomo impecable. Cables de 1.5mm² peinados, fijación mecánica firme, cumplimiento riguroso de normas de seguridad (EPP) y configuración Bluetooth exitosa."
+        };
+
+        function seleccionarCable(tipo) {
+            cableEnMano = tipo;
+            document.getElementById('txt-cable').textContent = tipo;
+            
+            document.getElementById('cable-fase').classList.remove('activo');
+            document.getElementById('cable-neutro').classList.remove('activo');
+            document.getElementById('cable-retorno').classList.remove('activo');
+            
+            if(tipo === 'Fase') document.getElementById('cable-fase').classList.add('activo');
+            if(tipo === 'Neutro') document.getElementById('cable-neutro').classList.add('activo');
+            if(tipo === 'Retorno') document.getElementById('cable-retorno').classList.add('activo');
+        }
+
+        function conectarA(borne) {
+            if (!cableEnMano) {
+                alert("Por favor, seleccioná primero un cable en el Paso 1.");
+                return;
+            }
+            
+            bornes[borne] = cableEnMano;
+            document.getElementById('borne-' + borne).textContent = cableEnMano;
+            document.getElementById('borne-' + borne).style.color = "#f8fafc";
+            
+            cableEnMano = "";
+            document.getElementById('txt-cable').textContent = "Ninguno";
+            
+            document.getElementById('cable-fase').classList.remove('activo');
+            document.getElementById('cable-neutro').classList.remove('activo');
+            document.getElementById('cable-retorno').classList.remove('activo');
+            
+            evaluarCircuito();
+        }
+
+        function evaluarCircuito() {
+            if (bornes.L === "Neutro" || bornes.N === "Fase") {
+                document.getElementById('foco-virtual').className = "circulo-foco corto";
+                document.getElementById('feedback-sim').textContent = "💥 ¡CORTOCIRCUITO! Conectaste de forma invertida Fase y Neutro en conflicto. Saltó la protección térmica.";
+                document.getElementById('feedback-sim').style.color = "#f43f5e";
+                return;
+            }
+            
+            if (bornes.L === "Fase" && bornes.N === "Neutro" && bornes.R === "Retorno") {
+                document.getElementById('foco-virtual').className = "circulo-foco encendido";
+                document.getElementById('feedback-sim').textContent = "🟢 ¡SIMULACIÓN EXITOSA! Conexiones correctas. El dispositivo inteligente Exatron enciende y controla la carga.";
+                document.getElementById('feedback-sim').style.color = "#34d399";
+            } else if (bornes.L && bornes.N && bornes.R) {
+                document.getElementById('foco-virtual').className = "circulo-foco";
+                document.getElementById('feedback-sim').textContent = "❌ Error en la combinación de cables. El equipo no recibe la polaridad adecuada y no encenderá.";
+                document.getElementById('feedback-sim').style.color = "#94a3b8";
+            }
+        }
+
+        function activarLuz(color) {
+            document.getElementById('luz-roja').classList.remove('activa');
+            document.getElementById('luz-amarilla').classList.remove('activa');
+            document.getElementById('luz-verde').classList.remove('activa');
+            
+            if(color === 'roja') document.getElementById('luz-roja').classList.add('activa');
+            if(color === 'amarilla') document.getElementById('luz-amarilla').classList.add('activa');
+            if(color === 'verde') document.getElementById('luz-verde').classList.add('activa');
+            
+            document.getElementById('txt-semaforo').textContent = textosSemaforo[color];
+        }
+
+        function reiniciarSimulador() {
+            cableEnMano = "";
+            bornes = { L: "", N: "", R: "" };
+            
+            document.getElementById('borne-L').textContent = "Vacío";
+            document.getElementById('borne-N').textContent = "Vacío";
+            document.getElementById('borne-R').textContent = "Vacío";
+            
+            document.getElementById('borne-L').style.color = "#64748b";
+            document.getElementById('borne-N').style.color = "#64748b";
+            document.getElementById('borne-R').style.color = "#64748b";
+            
+            document.getElementById('foco-virtual').className = "circulo-foco";
+            document.getElementById('feedback-sim').textContent = "Selecciona un cable y presiona el borne para conectarlo. ¡Evita cortocircuitos!";
+            document.getElementById('feedback-sim').style.color = "#94a3b8";
+            
+            document.getElementById('txt-cable').textContent = "Ninguno";
+            document.getElementById('cable-fase').classList.remove('activo');
+            document.getElementById('cable-neutro').classList.remove('activo');
+            document.getElementById('cable-retorno').classList.remove('activo');
+        }
+    </script>
+</body>
+</html>
